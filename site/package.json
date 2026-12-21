@@ -1,0 +1,16 @@
+{
+  "name": "sociodict-site",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "dev": "vitepress dev",
+    "build": "vitepress build",
+    "preview": "vitepress preview",
+    "convert": "node ../_tools/lexonomy-to-json.mjs",
+    "check": "node ../_tools/check-dict.mjs"
+  },
+  "dependencies": {
+    "vitepress": "^1.6.4",
+    "vue": "^3.5.13"
+  }
+}

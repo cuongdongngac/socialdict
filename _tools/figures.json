@@ -1,0 +1,40 @@
+[
+  {
+    "id": "26146",
+    "hw": "bar chart",
+    "file": "fig-26146-fig1.png",
+    "alt": "Figure 1: A bar chart showing frequency of births by day of week",
+    "page": 44,
+    "box": [50, 710, 590, 348],
+    "legacySrc": "/img/osoc/1.jpg",
+    "appendTo": ["vi"]
+  },
+  {
+    "id": "26146",
+    "hw": "bar chart",
+    "file": "fig-26146-fig2.png",
+    "alt": "Figure 2: A histogram of monthly expenditure",
+    "page": 45,
+    "box": [20, 375, 530, 393],
+    "appendTo": ["en", "vi"]
+  },
+  {
+    "id": "26222",
+    "hw": "causal modelling",
+    "file": "fig-26222.png",
+    "alt": "Figure 3: Diagram showing hypothetical direct and indirect (through class) effects of ethnicity on voting behaviour",
+    "page": 69,
+    "box": [10, 588, 700, 208],
+    "legacySrc": "/img/osoc/3.jpg",
+    "appendTo": ["vi"]
+  },
+  {
+    "id": "27092",
+    "hw": "labour-market segmentation",
+    "file": "fig-27092.png",
+    "alt": "Figure 4: Organizational and firm-specific labour-markets",
+    "page": 362,
+    "box": [50, 800, 690, 430],
+    "appendTo": ["en", "vi"]
+  }
+]
