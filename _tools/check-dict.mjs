@@ -88,5 +88,33 @@ assert(norm('ruồng bỏ') === 'ruong bo', 'chuẩn hóa không dấu');
 const r4 = search(idx, 'polynomial', 'en', 5);
 assert(r4.length === 0, 'không kết quả giả (polynomial)');
 
+console.log('== 4. PWA tự cập nhật (PWA_UPDATE_RULE) ==');
+const MARKER = "const CACHE_NAME = 'oxford-soc-dict-v1';";
+const swSrc = fs.readFileSync(path.join(root, 'site', 'public', 'sw.js'), 'utf8');
+assert(swSrc.includes(MARKER), 'sw.js nguồn còn nguyên mốc CACHE_NAME');
+assert(/self\.skipWaiting\(\)/.test(swSrc), 'sw.js: install tự skipWaiting');
+assert(/clients\.claim\(\)/.test(swSrc), 'sw.js: activate claim ngay');
+assert(/SKIP_WAITING/.test(swSrc), 'sw.js: còn handler SKIP_WAITING');
+const stampPath = path.join(root, 'site', 'scripts', 'stamp-sw.mjs');
+assert(fs.existsSync(stampPath) && fs.readFileSync(stampPath, 'utf8').includes(MARKER), 'script stamp-sw tồn tại + khớp mốc');
+const sitePkg = JSON.parse(fs.readFileSync(path.join(root, 'site', 'package.json'), 'utf8'));
+assert((sitePkg.scripts.postbuild || '').includes('stamp-sw'), 'package.json đã nối postbuild');
+const vercel = JSON.parse(fs.readFileSync(path.join(root, 'site', 'vercel.json'), 'utf8'));
+const swHeader = (vercel.headers || []).find(h => h.source === '/sw.js');
+assert(swHeader && JSON.stringify(swHeader).includes('no-cache'), 'vercel.json: /sw.js có header no-cache');
+const pwa = fs.readFileSync(path.join(root, 'site', '.vitepress', 'theme', 'components', 'PwaInstall.vue'), 'utf8');
+assert(/setInterval\(poll, 60 \* 60 \* 1000\)/.test(pwa), 'web: poll cập nhật mỗi giờ');
+assert(/visibilitychange/.test(pwa), 'web: poll khi tab hiện lại');
+assert(/document\.hidden\) \{ reloaded = true; window\.location\.reload\(\); \}/.test(pwa), 'web: chỉ reload khi tab ẩn');
+assert(!/pwa-update-toast|Đã có bản từ điển mới/.test(pwa), 'web: đã bỏ toast cập nhật (áp dụng ngầm)');
+const distSw = path.join(root, 'site', '.vitepress', 'dist', 'sw.js');
+if (fs.existsSync(distSw)) {
+  const built = fs.readFileSync(distSw, 'utf8');
+  const m = built.match(/const CACHE_NAME = '([^']+)';/);
+  assert(!!m && m[1] !== 'oxford-soc-dict-v1', 'dist/sw.js đã đóng dấu bản build (' + (m ? m[1] : 'không thấy') + ')');
+} else {
+  console.log('  SKIP dist/sw.js chưa build (bỏ qua kiểm tra đóng dấu)');
+}
+
 console.log(failures ? '\nRESULT: FAIL (' + failures + ')' : '\nRESULT: ALL PASS');
 process.exit(failures ? 1 : 0);

@@ -6,12 +6,11 @@ const DISMISS_MS = 7 * 24 * 60 * 60 * 1000;
 
 const showPill = ref(false);
 const showSheet = ref(false);
-const showToast = ref(false);
 const isIos = ref(false);
 const hasPrompt = ref(false);
 let deferred: any = null;
-let waitingWorker: ServiceWorker | null = null;
 let reloaded = false;
+let pollTimer = 0;
 
 function isStandalone() {
   if (typeof window === 'undefined') return false;
@@ -63,29 +62,31 @@ async function install() {
   }
   showSheet.value = true;
 }
-function reloadUpdate() {
-  if (waitingWorker) waitingWorker.postMessage({ type: 'SKIP_WAITING' });
-  else window.location.reload();
-}
-function closeToast() { showToast.value = false; }
+// Cập nhật ngầm (PWA_UPDATE_RULE): worker mới tự áp dụng trong nền,
+// không toast, không nút, không giật tab đang đọc.
 function watchReg(reg: ServiceWorkerRegistration) {
-  if (reg.waiting && navigator.serviceWorker.controller) {
-    waitingWorker = reg.waiting;
-    showToast.value = true;
-  }
+  const apply = () => reg.waiting?.postMessage({ type: 'SKIP_WAITING' });
+  if (reg.waiting) apply();
   reg.addEventListener('updatefound', () => {
     const w = reg.installing;
     if (!w) return;
     w.addEventListener('statechange', () => {
-      if (w.state === 'installed' && navigator.serviceWorker.controller) {
-        waitingWorker = reg.waiting || w;
-        showToast.value = true;
-      }
+      if (w.state === 'installed' && navigator.serviceWorker.controller) apply();
     });
+  });
+  const poll = () => { try { reg.update(); } catch { /* bỏ qua */ } };
+  pollTimer = window.setInterval(poll, 60 * 60 * 1000); // tab mở lâu vẫn bắt được bản mới
+  document.addEventListener('visibilitychange', onVisible);
+}
+function onVisible() {
+  if (document.hidden) return;
+  navigator.serviceWorker.getRegistration().then((reg) => {
+    try { reg?.update(); } catch { /* bỏ qua */ }
   });
 }
 function onControllerChange() {
-  if (!reloaded) { reloaded = true; window.location.reload(); }
+  // Chỉ tải lại khi người dùng không nhìn: đang đọc mà giật trang thì tệ hơn không cập nhật.
+  if (!reloaded && document.hidden) { reloaded = true; window.location.reload(); }
 }
 
 onMounted(() => {
@@ -108,6 +109,8 @@ onUnmounted(() => {
   window.removeEventListener('pwa-prompt-ready', onPromptReady);
   window.removeEventListener('appinstalled', onInstalled);
   window.removeEventListener('pwa-app-installed', onInstalled);
+  document.removeEventListener('visibilitychange', onVisible);
+  window.clearInterval(pollTimer);
   if ('serviceWorker' in navigator) navigator.serviceWorker.removeEventListener('controllerchange', onControllerChange);
 });
 </script>
@@ -130,11 +133,6 @@ onUnmounted(() => {
       aria-label="Ẩn nút cài đặt 7 ngày"
       @click="dismiss"
     > × </button>
-  </div>
-  <div v-if="showToast" key="1" class="pwa-update-toast" role="status" aria-live="polite">
-    <span class="pwa-update-text">Đã có bản từ điển mới</span>
-    <button type="button" class="pwa-update-reload" @click="reloadUpdate">Tải lại</button>
-    <button type="button" class="pwa-update-close" aria-label="Đóng thông báo cập nhật" @click="closeToast">×</button>
   </div>
   <div v-if="showSheet" class="pwa-sheet-backdrop" @click.self="showSheet = false">
     <div class="pwa-sheet" role="dialog" aria-modal="true" aria-label="Hướng dẫn cài đặt ứng dụng">
@@ -204,42 +202,6 @@ onUnmounted(() => {
   transition: background-color 0.15s ease;
 }
 .pwa-dismiss-btn:hover { background: #ffffff52; }
-.pwa-update-toast {
-  position: fixed;
-  right: 14px;
-  bottom: calc(14px + env(safe-area-inset-bottom, 0px));
-  z-index: 65;
-  display: inline-flex;
-  align-items: center;
-  gap: 10px;
-  padding: 9px 12px 9px 14px;
-  border-radius: 12px;
-  background: var(--vp-c-bg);
-  color: var(--vp-c-text-1);
-  border: 1px solid var(--vp-c-brand-1);
-  box-shadow: 0 12px 30px #00000038;
-  font-size: 13px;
-  font-weight: 600;
-}
-.pwa-update-reload {
-  border: none;
-  border-radius: 8px;
-  padding: 5px 10px;
-  background: var(--vp-c-brand-1);
-  color: #fff;
-  font-size: 12.5px;
-  font-weight: 700;
-  cursor: pointer;
-}
-.pwa-update-close {
-  border: none;
-  background: transparent;
-  color: var(--vp-c-text-2);
-  font-size: 16px;
-  line-height: 1;
-  cursor: pointer;
-  padding: 2px 4px;
-}
 .pwa-sheet-backdrop {
   position: fixed;
   top: 0; right: 0; bottom: 0; left: 0;

@@ -1,10 +1,15 @@
 /* Offline-first Service Worker for the Oxford Sociology dictionary PWA.
  * - Precache app shell + offline fallback + dictionary data (each URL added
- *   individually so one slow/large file never aborts the whole precache)
+ *   individually so one slow/large file never aborts the whole precache;
+ *   a 404 in precache must never kill install, or updates stall forever)
  * - Cache-first for static assets/data (/assets/, /data/, /img/, /icons/, /vendor/)
  * - Network-first for HTML pages/navigation with fallback to cache -> /offline.html
- * - Supports SKIP_WAITING message so PwaInstall.vue can prompt "Da co ban moi - Tai lai".
- * Bump CACHE_NAME (v1 -> v2 ...) after every deployed update. */
+ * - Self-updating: install calls skipWaiting, activate purges old caches and
+ *   claims clients at once. CACHE_NAME below is a STAMP MARKER: postbuild
+ *   (site/scripts/stamp-sw.mjs) rewrites it in dist/sw.js to
+ *   oxford-soc-dict-<git>-<timestamp> on every build, so each deploy differs
+ *   by at least one byte and browsers always pick up the new worker.
+ *   Never edit the marker value by hand; keep the line byte-identical. */
 const CACHE_NAME = 'oxford-soc-dict-v1';
 const OFFLINE_URL = '/offline.html';
 
@@ -25,9 +30,12 @@ const PRECACHE_URLS = [
 
 self.addEventListener('install', (event) => {
   event.waitUntil(
-    caches.open(CACHE_NAME).then((cache) =>
-      Promise.all(PRECACHE_URLS.map((url) => cache.add(url).catch(() => undefined))),
-    ),
+    caches
+      .open(CACHE_NAME)
+      .then((cache) =>
+        Promise.all(PRECACHE_URLS.map((url) => cache.add(url).catch(() => undefined))),
+      )
+      .then(() => self.skipWaiting()), // không nằm chờ: bản mới kích hoạt ngay
   );
 });
 
