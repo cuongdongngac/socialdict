@@ -116,9 +116,8 @@ function scheduleUrl() {
 function select(entry: Entry) {
   selectedId.value = entry.id;
   writeUrl();
-  if (typeof window !== 'undefined' && window.innerWidth < 900) {
-    requestAnimationFrame(() => detailEl.value?.scrollIntoView({ behavior: 'smooth', block: 'start' }));
-  }
+  // Mỗi khung cuộn riêng: chọn mục mới thì đưa khung đọc về đầu.
+  requestAnimationFrame(() => detailEl.value?.scrollTo({ top: 0 }));
 }
 function openById(id: string) {
   const x = byId.get(id);
@@ -333,8 +332,16 @@ void nextTick;
   cursor: pointer;
 }
 .dict-clear:hover { color: var(--vp-c-text-1); background: var(--vp-c-bg-mute); }
-.dict-letters { display: flex; flex-wrap: wrap; gap: 4px; margin: 0; }
+.dict-letters {
+  display: flex;
+  flex-wrap: nowrap;
+  gap: 4px;
+  margin: 0;
+  padding-bottom: 2px;
+  overflow-x: auto;
+}
 .dict-letter {
+  flex: 0 0 auto;
   min-width: 30px;
   padding: 4px 6px;
   font-size: 12.5px;
@@ -388,8 +395,9 @@ void nextTick;
   display: flex;
   flex-direction: column;
   gap: 4px;
-  max-height: 72vh;
+  max-height: 56vh;
   overflow-y: auto;
+  overscroll-behavior: contain;
   padding-right: 2px;
 }
 .dict-hit {
@@ -416,7 +424,13 @@ void nextTick;
 .dict-hit-primary mark { background: var(--vp-c-brand-soft); color: var(--vp-c-brand-1); border-radius: 3px; padding: 0 1px; }
 .dict-hit-secondary { font-size: 12.5px; color: var(--vp-c-text-2); overflow-wrap: break-word; }
 .dict-hit-snippet { font-size: 12px; color: var(--vp-c-text-3); overflow-wrap: break-word; }
-.dict-detail { min-width: 0; scroll-margin-top: calc(var(--book-nav-offset, 64px) + 12px); }
+.dict-detail {
+  min-width: 0;
+  max-height: calc(100dvh - var(--vp-nav-height) - 210px);
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  scroll-margin-top: calc(var(--book-nav-offset, 64px) + 12px);
+}
 .dict-detail .parallel-block { margin-top: 0; }
 .dict-empty {
   padding: 26px 16px;
@@ -427,7 +441,33 @@ void nextTick;
   border-radius: 10px;
 }
 @media (max-width: 900px) {
-  .dict-main { grid-template-columns: minmax(0, 1fr); }
-  .dict-results { max-height: 38vh; }
+  /* App shell: trang vừa khít màn hình, mỗi khung cuộn riêng. */
+  .dict-search {
+    display: flex;
+    flex-direction: column;
+    height: calc(100dvh - var(--vp-nav-height) - 32px);
+  }
+  .dict-sticky { position: static; flex: 0 0 auto; }
+  .dict-letters { flex-wrap: wrap; overflow-x: visible; }
+  .dict-status { flex: 0 0 auto; }
+  .dict-main {
+    flex: 1 1 auto;
+    min-height: 0;
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+  }
+  .dict-results {
+    flex: 0 1 38%;
+    min-height: 0;
+    max-height: 38%;
+    border-bottom: 1px solid var(--vp-c-divider);
+    padding-bottom: 6px;
+  }
+  .dict-detail {
+    flex: 1 1 auto;
+    min-height: 0;
+    max-height: none;
+  }
 }
 </style>
