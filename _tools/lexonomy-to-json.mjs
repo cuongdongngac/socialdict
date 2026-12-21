@@ -299,9 +299,15 @@ function convertEntry(entryXml, id, hw, figuresById, legacyMap) {
       if (b.type === 'image') {
         let inner = b.xml.replace(/^<image\b[^>]*>|<\/image>$/g, '')
           .replace(/&lt;/g, '<').replace(/&gt;/g, '>').replace(/&amp;/g, '&');
-        // ảnh legacy /img/osoc/N.jpg -> file PDF đã cắt
+        // ảnh legacy /img/osoc/N.jpg -> file PDF đã cắt (+ alt chuẩn từ figures.json)
         inner = inner.replace(/src="([^"]+)"/g, (mm, src) => {
           if (legacyMap.has(src)) { stats.legacyReplaced++; return 'src="/img/' + legacyMap.get(src) + '"'; }
+          return mm;
+        });
+        inner = inner.replace(/alt="[^"]*"/g, (mm) => {
+          for (const f of figuresById.get(id) || []) {
+            if (inner.includes('/img/' + f.file)) return 'alt="' + esc(f.alt) + '"';
+          }
           return mm;
         });
         // bọc figure nếu là ảnh raster
